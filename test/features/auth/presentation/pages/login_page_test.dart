@@ -67,14 +67,14 @@ void main() {
       routes: [
         GoRoute(
           path: AppRoutes.login,
-          builder: (_, __) => BlocProvider<LoginBloc>.value(
+          builder: (_, _) => BlocProvider<LoginBloc>.value(
             value: loginBloc,
             child: const LoginPage(),
           ),
         ),
         GoRoute(
           path: AppRoutes.dashboard,
-          builder: (_, __) => const Scaffold(body: Text('Dashboard')),
+          builder: (_, _) => const Scaffold(body: Text('Dashboard')),
         ),
       ],
     );
