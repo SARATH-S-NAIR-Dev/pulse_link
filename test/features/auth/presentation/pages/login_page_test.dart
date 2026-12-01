@@ -8,7 +8,9 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pulse_link/app/router/app_router.dart';
 import 'package:pulse_link/core/error/failures.dart';
 import 'package:pulse_link/features/auth/domain/entities/user_entity.dart';
 import 'package:pulse_link/features/auth/domain/repositories/auth_repository.dart';
@@ -60,12 +62,24 @@ void main() {
   });
 
   Widget buildTestablePage() {
-    return MaterialApp(
-      home: BlocProvider<LoginBloc>.value(
-        value: loginBloc,
-        child: const LoginPage(),
-      ),
+    final router = GoRouter(
+      initialLocation: AppRoutes.login,
+      routes: [
+        GoRoute(
+          path: AppRoutes.login,
+          builder: (_, __) => BlocProvider<LoginBloc>.value(
+            value: loginBloc,
+            child: const LoginPage(),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.dashboard,
+          builder: (_, __) => const Scaffold(body: Text('Dashboard')),
+        ),
+      ],
     );
+
+    return MaterialApp.router(routerConfig: router);
   }
 
   /// Fills valid email & password and taps Log In.
