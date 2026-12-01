@@ -42,7 +42,9 @@ class _BlePageState extends State<BlePage> {
     if (serviceUuid == null || writeUuid == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('No writable GATT characteristic selected. Tap the GATT icon to pick one.'),
+          content: Text(
+            'No writable GATT characteristic selected. Tap the GATT icon to pick one.',
+          ),
         ),
       );
       return;
@@ -133,7 +135,7 @@ class _BlePageState extends State<BlePage> {
                         : ListView.separated(
                             controller: scrollController,
                             itemCount: state.services.length,
-                            separatorBuilder: (_, __) =>
+                            separatorBuilder: (_, _) =>
                                 const SizedBox(height: 12),
                             itemBuilder: (_, index) {
                               final service = state.services[index];
@@ -141,7 +143,8 @@ class _BlePageState extends State<BlePage> {
                                 service: service,
                                 selectedServiceUuid: state.selectedServiceUuid,
                                 selectedWriteUuid: state.selectedWriteCharUuid,
-                                selectedNotifyUuid: state.selectedNotifyCharUuid,
+                                selectedNotifyUuid:
+                                    state.selectedNotifyCharUuid,
                                 onSelectCharacteristic: (char) {
                                   bloc.add(
                                     BleCharacteristicSelected(
@@ -191,13 +194,11 @@ class _BlePageState extends State<BlePage> {
       body: BlocConsumer<BleBloc, BleState>(
         listener: (context, state) {
           if (state.errorMessage != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.errorMessage!)),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(state.errorMessage!)));
           } else if (state.statusMessage != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.statusMessage!)),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(state.statusMessage!)));
           }
           if (state.messages.isNotEmpty) {
             _scrollToBottom();
@@ -291,8 +292,8 @@ class _BlePageState extends State<BlePage> {
                                 state.isScanning
                                     ? 'Scanning Nearby Devices...'
                                     : state.isConnecting
-                                        ? 'Connecting to ESP32...'
-                                        : 'Ready to Scan',
+                                    ? 'Connecting to ESP32...'
+                                    : 'Ready to Scan',
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
@@ -315,9 +316,8 @@ class _BlePageState extends State<BlePage> {
                     const SizedBox(height: 16),
                     if (state.isScanning)
                       OutlinedButton.icon(
-                        onPressed: () => context.read<BleBloc>().add(
-                              const BleScanStopped(),
-                            ),
+                        onPressed: () =>
+                            context.read<BleBloc>().add(const BleScanStopped()),
                         icon: const Icon(Icons.stop_circle_outlined),
                         label: const Text('Stop Scan'),
                       )
@@ -326,8 +326,8 @@ class _BlePageState extends State<BlePage> {
                         onPressed: state.isConnecting
                             ? null
                             : () => context.read<BleBloc>().add(
-                                  const BleScanStarted(),
-                                ),
+                                const BleScanStarted(),
+                              ),
                         icon: state.isConnecting
                             ? const SizedBox(
                                 width: 18,
@@ -361,9 +361,9 @@ class _BlePageState extends State<BlePage> {
                         icon: const Icon(Icons.clear_rounded),
                         onPressed: () {
                           _filterController.clear();
-                          context
-                              .read<BleBloc>()
-                              .add(const BleFilterChanged(''));
+                          context.read<BleBloc>().add(
+                            const BleFilterChanged(''),
+                          );
                         },
                       )
                     : null,
@@ -400,7 +400,9 @@ class _BlePageState extends State<BlePage> {
                           Icon(
                             Icons.bluetooth_disabled_rounded,
                             size: 52,
-                            color: AppTheme.textSecondary.withValues(alpha: 0.45),
+                            color: AppTheme.textSecondary.withValues(
+                              alpha: 0.45,
+                            ),
                           ),
                           const SizedBox(height: 12),
                           Text(
@@ -426,15 +428,15 @@ class _BlePageState extends State<BlePage> {
                     )
                   : ListView.separated(
                       itemCount: devices.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
                         final device = devices[index];
                         return _DeviceCard(
                           device: device,
                           isConnecting: state.isConnecting,
                           onConnect: () => context.read<BleBloc>().add(
-                                BleConnectRequested(device),
-                              ),
+                            BleConnectRequested(device),
+                          ),
                         );
                       },
                     ),
@@ -499,8 +501,8 @@ class _BlePageState extends State<BlePage> {
                                 state.isDiscoveringServices
                                     ? 'Discovering GATT services...'
                                     : state.isSubscribed
-                                        ? 'Listening • TX: $shortWrite'
-                                        : 'Connected • TX: $shortWrite',
+                                    ? 'Listening • TX: $shortWrite'
+                                    : 'Connected • TX: $shortWrite',
                                 style: const TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.success,
@@ -512,8 +514,8 @@ class _BlePageState extends State<BlePage> {
                         ),
                         TextButton(
                           onPressed: () => context.read<BleBloc>().add(
-                                const BleDisconnectRequested(),
-                              ),
+                            const BleDisconnectRequested(),
+                          ),
                           style: TextButton.styleFrom(
                             foregroundColor: AppTheme.error,
                           ),
@@ -546,18 +548,18 @@ class _BlePageState extends State<BlePage> {
                             style: OutlinedButton.styleFrom(
                               minimumSize: const Size(0, 38),
                             ),
-                            onPressed: state.selectedServiceUuid != null &&
+                            onPressed:
+                                state.selectedServiceUuid != null &&
                                     (state.selectedNotifyCharUuid ??
                                             state.selectedWriteCharUuid) !=
                                         null
                                 ? () {
                                     context.read<BleBloc>().add(
                                       BleReadRequested(
-                                        serviceUuid:
-                                            state.selectedServiceUuid!,
+                                        serviceUuid: state.selectedServiceUuid!,
                                         characteristicUuid:
                                             state.selectedNotifyCharUuid ??
-                                                state.selectedWriteCharUuid!,
+                                            state.selectedWriteCharUuid!,
                                       ),
                                     );
                                   }
@@ -573,11 +575,11 @@ class _BlePageState extends State<BlePage> {
                         FilterChip(
                           label: const Text('\\n'),
                           selected: _appendNewline,
-                          selectedColor:
-                              AppTheme.primary.withValues(alpha: 0.2),
+                          selectedColor: AppTheme.primary.withValues(
+                            alpha: 0.2,
+                          ),
                           checkmarkColor: AppTheme.primary,
-                          onSelected: (v) =>
-                              setState(() => _appendNewline = v),
+                          onSelected: (v) => setState(() => _appendNewline = v),
                         ),
                       ],
                     ),
@@ -620,9 +622,8 @@ class _BlePageState extends State<BlePage> {
                 const Spacer(),
                 if (state.messages.isNotEmpty)
                   TextButton(
-                    onPressed: () => context.read<BleBloc>().add(
-                          const BleLogCleared(),
-                        ),
+                    onPressed: () =>
+                        context.read<BleBloc>().add(const BleLogCleared()),
                     child: const Text('Clear'),
                   ),
               ],
@@ -647,9 +648,7 @@ class _BlePageState extends State<BlePage> {
                         padding: const EdgeInsets.all(14),
                         itemCount: state.messages.length,
                         itemBuilder: (context, index) {
-                          return _MessageBubble(
-                            message: state.messages[index],
-                          );
+                          return _MessageBubble(message: state.messages[index]);
                         },
                       ),
               ),
@@ -731,7 +730,8 @@ class _GattServiceCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             ...service.characteristics.map((char) {
-              final isSelected = selectedServiceUuid == service.uuid &&
+              final isSelected =
+                  selectedServiceUuid == service.uuid &&
                   (selectedWriteUuid == char.uuid ||
                       selectedNotifyUuid == char.uuid);
 
@@ -911,8 +911,9 @@ class _MessageBubble extends StatelessWidget {
           ),
         ),
         child: Column(
-          crossAxisAlignment:
-              isSent ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          crossAxisAlignment: isSent
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
           children: [
             Text(
               isSent ? 'TX • $hh:$mm:$ss' : 'RX • $hh:$mm:$ss',
@@ -925,10 +926,7 @@ class _MessageBubble extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               message.text,
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppTheme.textPrimary,
-              ),
+              style: const TextStyle(fontSize: 14, color: AppTheme.textPrimary),
             ),
           ],
         ),
