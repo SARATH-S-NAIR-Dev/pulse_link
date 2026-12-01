@@ -24,6 +24,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>PulseLink needs Bluetooth access to scan, connect, and send commands to your ESP32 device.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>PulseLink needs Bluetooth access to communicate with nearby ESP32 devices.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
