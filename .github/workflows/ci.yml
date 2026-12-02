@@ -58,7 +58,7 @@ jobs:
         run: flutter test --coverage
 
       - name: Upload coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-coverage-lcov
           path: coverage/lcov.info
@@ -110,14 +110,14 @@ jobs:
         run: flutter build appbundle --release --dart-define=ENV=${{ steps.env.outputs.target }}
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pulselink-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
 
       - name: Upload AAB artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pulselink-android-aab
           path: build/app/outputs/bundle/release/app-release.aab
