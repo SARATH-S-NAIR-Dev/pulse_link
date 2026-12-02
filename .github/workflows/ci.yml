@@ -1,14 +1,37 @@
-name: PulseLink CI
+name: PulseLink Enterprise CI/CD
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, develop ]
+    tags: [ 'v*' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, develop ]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target build environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - dev
+          - staging
+          - prod
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_CHANNEL: 'stable'
+  JAVA_VERSION: '17'
 
 jobs:
-  analyze_and_test:
-    name: Analyze & Test
+  quality_and_tests:
+    name: Quality, Analysis & Tests
     runs-on: ubuntu-latest
 
     steps:
@@ -18,54 +41,91 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          channel: ${{ env.FLUTTER_CHANNEL }}
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Check Dart formatting
+        continue-on-error: true
+        run: dart format --output=none --set-exit-if-changed lib test
 
       - name: Run static analysis
         run: flutter analyze
 
-      - name: Run unit & widget tests
-        run: flutter test
+      - name: Run unit & widget tests with coverage
+        run: flutter test --coverage
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-coverage-lcov
+          path: coverage/lcov.info
+          retention-days: 14
 
   build_android:
-    name: Build Android APK
-    needs: analyze_and_test
+    name: Build Android (APK & Play Store AAB)
+    needs: quality_and_tests
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Set up Java ${{ env.JAVA_VERSION }} with Gradle cache
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: 'gradle'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          channel: ${{ env.FLUTTER_CHANNEL }}
           cache: true
+
+      - name: Resolve build environment
+        id: env
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "target=${{ inputs.environment }}" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            echo "target=prod" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
+            echo "target=staging" >> "$GITHUB_OUTPUT"
+          else
+            echo "target=dev" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Build release APK (${{ steps.env.outputs.target }})
+        run: flutter build apk --release --dart-define=ENV=${{ steps.env.outputs.target }}
+
+      - name: Build release App Bundle (${{ steps.env.outputs.target }})
+        run: flutter build appbundle --release --dart-define=ENV=${{ steps.env.outputs.target }}
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: pulselink-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pulselink-android-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 14
 
   build_ios:
     name: Build iOS (No Codesign)
-    needs: analyze_and_test
+    needs: quality_and_tests
     runs-on: macos-latest
 
     steps:
@@ -75,11 +135,53 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          channel: ${{ env.FLUTTER_CHANNEL }}
           cache: true
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: ios/Pods
+          key: ${{ runner.os }}-pods-${{ hashFiles('ios/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build iOS (no codesign)
-        run: flutter build ios --no-codesign
+      - name: Build iOS release (no codesign)
+        run: flutter build ios --release --no-codesign --dart-define=ENV=prod
+
+  release:
+    name: Publish GitHub Release
+    needs: [ build_android, build_ios ]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: pulselink-android-apk
+          path: dist
+
+      - name: Download AAB artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: pulselink-android-aab
+          path: dist
+
+      - name: Version release binaries
+        run: |
+          mv dist/app-release.apk "dist/PulseLink-${{ github.ref_name }}.apk"
+          mv dist/app-release.aab "dist/PulseLink-${{ github.ref_name }}.aab"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: |
+            dist/PulseLink-${{ github.ref_name }}.apk
+            dist/PulseLink-${{ github.ref_name }}.aab
